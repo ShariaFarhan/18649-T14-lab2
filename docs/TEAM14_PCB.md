@@ -1,6 +1,6 @@
 # Lab 5 on the Team 14 PCB
 
-Check out `codex/lab5-team14-pcb` and build from the existing Zephyr 4.1 workspace. The base SoC target remains
+Check out `final-team14` and build from the existing Zephyr 4.1 workspace. The base SoC target remains
 `nucleo_f401re`. Set `TEAM14_PCB=ON` for both custom STM32F401RET6 MCUs.
 Use separate build directories for each role and scope-pad mode.
 
