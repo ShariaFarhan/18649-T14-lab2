@@ -165,6 +165,16 @@ int sys_motor_set(motor_mapping_t motor, uint32_t duty_cycle,
                                    MAX_DUTY_CYCLE);
     bool mark_timing = motor == MOTOR_TIMING_WHEEL;
 
+#ifdef TEAM14_PCB
+    /* The left motor leads on J10 have the opposite drive polarity. */
+    if (motor == LEFT_MOTOR) {
+        if (direction == FORWARD) {
+            direction = BACKWARD;
+        } else if (direction == BACKWARD) {
+            direction = FORWARD;
+        }
+    }
+#endif
     switch (direction) {
     case FREE:
         return motor_apply(m, 0, 0, 0U, mark_timing);

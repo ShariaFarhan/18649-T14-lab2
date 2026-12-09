@@ -12,10 +12,11 @@ BUILD_ASSERT(IS_ENABLED(CONFIG_WDT_DISABLE_AT_BOOT),
 #ifndef LAB3_PROFILE_TASK
 #define LAB3_PROFILE_TASK 0
 #endif
-static const struct gpio_dt_spec rxpins[]={GPIO_DT_SPEC_GET(DT_ALIAS(can_rx_a),gpios),GPIO_DT_SPEC_GET(DT_ALIAS(can_rx_b),gpios)};
-static const struct gpio_dt_spec txpins[]={GPIO_DT_SPEC_GET(DT_ALIAS(can_tx_a),gpios),GPIO_DT_SPEC_GET(DT_ALIAS(can_tx_b),gpios)};
+#define OPTIONAL_MARKER(alias) GPIO_DT_SPEC_GET_OR(DT_ALIAS(alias), gpios, {0})
+static const struct gpio_dt_spec rxpins[]={OPTIONAL_MARKER(can_rx_a),OPTIONAL_MARKER(can_rx_b)};
+static const struct gpio_dt_spec txpins[]={OPTIONAL_MARKER(can_tx_a),OPTIONAL_MARKER(can_tx_b)};
 static const struct gpio_dt_spec errpin=GPIO_DT_SPEC_GET(DT_ALIAS(zone_err),gpios);
-static const struct gpio_dt_spec profilepin=GPIO_DT_SPEC_GET(DT_ALIAS(task_exec),gpios);
+static const struct gpio_dt_spec profilepin=OPTIONAL_MARKER(task_exec);
 static const struct gpio_dt_spec button=GPIO_DT_SPEC_GET(DT_ALIAS(sw0),gpios);
 static const struct device *wdt=DEVICE_DT_GET(DT_NODELABEL(iwdg));
 static atomic_t local_failed,hardware_failed,overflow,progress[WORK_COUNT];
@@ -70,13 +71,13 @@ bool lab3_runtime_failed(void) { return atomic_get(&hardware_failed)!=0; }
 void lab3_err(bool error)
 { if (gpio_pin_set_dt(&errpin,error || lab3_local_failed())) atomic_set(&hardware_failed,1); }
 void lab3_rx_mark(unsigned bus)
-{ if (bus<2 && gpio_pin_toggle_dt(&rxpins[bus])) atomic_set(&hardware_failed,1); }
+{ if (bus<2 && rxpins[bus].port && gpio_pin_toggle_dt(&rxpins[bus])) atomic_set(&hardware_failed,1); }
 void lab3_tx_mark(unsigned bus)
-{ if (bus<2 && gpio_pin_toggle_dt(&txpins[bus])) atomic_set(&hardware_failed,1); }
+{ if (bus<2 && txpins[bus].port && gpio_pin_toggle_dt(&txpins[bus])) atomic_set(&hardware_failed,1); }
 void lab3_profile_begin(enum lab3_profile task)
-{ if ((int)task==LAB3_PROFILE_TASK && gpio_pin_set_dt(&profilepin,1)) atomic_set(&hardware_failed,1); }
+{ if ((int)task==LAB3_PROFILE_TASK && profilepin.port && gpio_pin_set_dt(&profilepin,1)) atomic_set(&hardware_failed,1); }
 void lab3_profile_end(enum lab3_profile task)
-{ if ((int)task==LAB3_PROFILE_TASK && gpio_pin_set_dt(&profilepin,0)) atomic_set(&hardware_failed,1); }
+{ if ((int)task==LAB3_PROFILE_TASK && profilepin.port && gpio_pin_set_dt(&profilepin,0)) atomic_set(&hardware_failed,1); }
 static void button_isr(const struct device *dev,struct gpio_callback *cb,uint32_t pins)
 {
     ARG_UNUSED(dev);ARG_UNUSED(cb);ARG_UNUSED(pins);
@@ -111,10 +112,10 @@ int lab3_runtime_init(void (*action)(bool))
 {
     int rc=output_init(&errpin,true);
     for (unsigned b=0;!rc && b<2;b++) {
-        rc=output_init(&rxpins[b],false);
-        if (!rc) rc=output_init(&txpins[b],false);
+        if (rxpins[b].port) rc=output_init(&rxpins[b],false);
+        if (!rc && txpins[b].port) rc=output_init(&txpins[b],false);
     }
-    if (!rc) rc=output_init(&profilepin,false);
+    if (!rc && profilepin.port) rc=output_init(&profilepin,false);
     if (!rc) rc=gpio_is_ready_dt(&button) ? gpio_pin_configure_dt(&button,GPIO_INPUT) : -ENODEV;
     if (!rc) {
         on_button=action;

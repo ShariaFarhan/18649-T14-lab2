@@ -13,10 +13,10 @@
 #include "blinkers.h"
 #include "lab3_can_catalog.h"
 #include <zephyr/posix/time.h>
+#define CLOCK_PIN(alias) GPIO_DT_SPEC_GET_OR(DT_ALIAS(alias), gpios, {0})
 static const struct gpio_dt_spec pins[]={
-    GPIO_DT_SPEC_GET(DT_ALIAS(lab5_pps),gpios),GPIO_DT_SPEC_GET(DT_ALIAS(lab5_leader),gpios),
-    GPIO_DT_SPEC_GET(DT_ALIAS(lab5_sync),gpios),GPIO_DT_SPEC_GET(DT_ALIAS(lab5_ref_rx),gpios),
-    GPIO_DT_SPEC_GET(DT_ALIAS(lab5_hazard),gpios)};
+    CLOCK_PIN(lab5_pps),CLOCK_PIN(lab5_leader),CLOCK_PIN(lab5_sync),
+    CLOCK_PIN(lab5_ref_rx),CLOCK_PIN(lab5_hazard)};
 static struct l5_node node;static struct l5_block_log log_store;
 static const struct flash_area *flash;
 static struct l5_snapshot published;
@@ -33,7 +33,7 @@ static uint32_t requested_epoch;
 static lab5_board_sender send_frame;
 bool lab5_board_fault(void){return atomic_get(&output_fault)!=0;}
 static void signal_pin(unsigned index,bool level)
-{if(gpio_pin_set_dt(&pins[index],level))atomic_set(&output_fault,1);}
+{if(pins[index].port&&gpio_pin_set_dt(&pins[index],level))atomic_set(&output_fault,1);}
 struct incoming {struct can_frame frame;uint64_t at;uint8_t bus;bool legacy,fresh;};
 K_MSGQ_DEFINE(lab5_incoming,sizeof(struct incoming),128,8);
 K_MSGQ_DEFINE(lab5_priority_rx,sizeof(struct incoming),32,8);
@@ -124,7 +124,7 @@ static void agent_worker(void*a,void*b,void*c)
             if(in.legacy)l5_node_legacy(&node,in.bus,in.frame.id,in.frame.data,in.fresh,in.at);
             else{
                 lab3_rx_mark(in.bus);
-                if(in.frame.id>=0x45&&in.frame.id<=0x4f&&gpio_pin_toggle_dt(&pins[3]))atomic_set(&output_fault,1);
+                if(pins[3].port&&in.frame.id>=0x45&&in.frame.id<=0x4f&&gpio_pin_toggle_dt(&pins[3]))atomic_set(&output_fault,1);
                 l5_node_receive(&node,in.bus,in.frame.id,in.frame.data,in.frame.dlc,in.at,now);
             }
         }
@@ -196,6 +196,7 @@ int lab5_board_init(lab5_board_sender sender)
     int marker_rc=gpio_pin_configure_dt(&relay_marker,GPIO_OUTPUT_INACTIVE);if(marker_rc)return marker_rc;
 #endif
     for(unsigned i=0;i<ARRAY_SIZE(pins);i++){
+        if(!pins[i].port)continue;
         if(!gpio_is_ready_dt(&pins[i]))return -ENODEV;
         int rc=gpio_pin_configure_dt(&pins[i],GPIO_OUTPUT_INACTIVE);if(rc)return rc;
     }

@@ -1,0 +1,9 @@
+/* U10: keep PA0/PA1 and PB6/PB7 free for the quadrature encoders. */
+&spi1 {
+    cs-gpios = <&gpiob 12 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,
+               <&gpioc 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+};
+&motor_left_in1 { gpios = <&gpiob 13 GPIO_ACTIVE_HIGH>; };
+&motor_left_in2 { gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>; };
+/* PC1 has no CMD_RX pad on the PCB. Keep the software counter. */
+/ { zephyr,user { /delete-property/ cmd-rx-test-gpios; }; };

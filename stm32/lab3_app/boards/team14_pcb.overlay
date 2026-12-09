@@ -1,0 +1,19 @@
+/* U6/U10 have no oscillator on PH0/PH1. Each external MCP2515 has
+ * its own 16 MHz crystal and does not derive CAN bit timing from this PLL. */
+&clk_hse { /delete-property/ hse-bypass; status = "disabled"; };
+&clk_hsi { status = "okay"; };
+&pll { clocks = <&clk_hsi>; div-m = <16>; mul-n = <336>; div-p = <4>; div-q = <7>; };
+&rcc { clocks = <&pll>; clock-frequency = <84000000>;
+       ahb-prescaler = <1>; apb1-prescaler = <2>; apb2-prescaler = <1>; };
+
+/* No dedicated pads on this PCB. In particular, PC4 on Front and
+ * PC2 on Rear are analog current-sense nets and must never be driven. */
+/ { /delete-node/ lab5_signals;
+    aliases {
+    /delete-property/ lab5-pps;
+    /delete-property/ lab5-leader;
+    /delete-property/ lab5-sync;
+    /delete-property/ lab5-ref-rx;
+    /delete-property/ lab5-hazard;
+    /delete-property/ task-exec;
+}; };

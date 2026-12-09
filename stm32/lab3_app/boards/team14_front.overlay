@@ -1,0 +1,2 @@
+/* U6 pad 14 -> R27 -> ERR LED D9. */
+&zone_err { gpios = <&gpioa 0 GPIO_ACTIVE_HIGH>; };

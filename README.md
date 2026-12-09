@@ -1,5 +1,7 @@
 # Team 14 Lab 3: Dual CAN
 
+For the custom Team 14 PCB, use the [Front/Rear board build and test-pad map](docs/TEAM14_PCB.md).
+
 **[Start Lab 5: build, flash, run the wheel, and verify all three nodes](docs/LAB5.md#run-lab-5).**
 Lab 5 uses the Lab 3 wiring plus the [clock signals](docs/LAB5.md#added-signal-pins).
 

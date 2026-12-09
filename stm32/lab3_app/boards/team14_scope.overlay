@@ -1,0 +1,11 @@
+/* Exclusive ownership of the four physically routed scope pads. */
+/ { aliases {
+    /delete-property/ can-rx-a;
+    /delete-property/ can-rx-b;
+    /delete-property/ can-tx-a;
+    /delete-property/ can-tx-b;
+    lab5-pps = &rx_a;
+    lab5-leader = &rx_b;
+    lab5-sync = &tx_a;
+    lab5-ref-rx = &tx_b;
+}; };

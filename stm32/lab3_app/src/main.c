@@ -345,7 +345,10 @@ int main(void)
 #if defined(LAB5_ENABLED) && NODE_ID == 3
     lab5_report_rear_reset();
 #endif
-    printk("\nLAB3 CTRL + BLINK N%d; left D14/right D15\n", NODE_ID);
+    printk("\nCTRL + BLINK N%d; left PB9/right PB8\n", NODE_ID);
+#ifdef TEAM14_PCB
+    printk("Team14 PCB: HSI/PLL 84 MHz; CAN crystals 16 MHz\n");
+#endif
     for (unsigned b=0;b<ARRAY_SIZE(buses);b++) k_mutex_init(&buses[b].tx_gate);
     int runtime_rc=lab3_runtime_init(local_button_action);
     leds_ready = true;
@@ -357,10 +360,10 @@ int main(void)
     int actuator_rc=0;
 #if NODE_ID == 2
     actuator_rc=steer_task_init();
-    printk("STEER: D7/PA8, 50 Hz, 1000/1500/2000 us; error centers; init=%d\n",actuator_rc);
+    printk("STEER: PA8, 50 Hz, 1000/1500/2000 us; error centers; init=%d\n",actuator_rc);
 #else
     actuator_rc=drive_task_init();
-    printk("DRIVE scope outputs: PWM D6/D7 20kHz; DIR A0/A1,A2/A3; CTRL_RX A4; PWM_SET D8; init=%d\n",actuator_rc);
+    printk("DRIVE: left PB10/right PA8 PWM 20kHz; PWM_SET PA9; init=%d\n",actuator_rc);
 #endif
     system_state_init(&system_status,!runtime_rc && leds_ready && lights_rc==0 && actuator_rc==0);
     if (!lights_rc) (void)blinkers_set_error(true);
@@ -426,7 +429,7 @@ int main(void)
 #endif
     int watchdog_rc=lab3_watchdog_start(workers);
     if (watchdog_rc) { system_state_output_failed(&system_status);pending_reason=FAULT_R_OUTPUT; }
-    printk("USER button single=fail/double=restore; ERR=A5; independent watchdog init=%d\n",watchdog_rc);
+    printk("TEST button PC13 single=fail/double=restore; independent watchdog init=%d\n",watchdog_rc);
     int64_t next_hb = k_uptime_get(), next_status = next_hb, next_recovery = next_hb;
     uint8_t seq = 0;
     for (;;) {
